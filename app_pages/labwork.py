@@ -14,6 +14,7 @@ from core.cloning import fragments, plan
 from core.plasmid_map import circular_map, render as render_svg
 from core.seq_utils import clean_seq, find_orfs, translate_cds
 from core.validate import validate
+from core import labcalc as lc, methods as mt
 from core.i18n import t
 
 SEV_BOX = {"hata": st.error, "uyari": st.warning, "bilgi": st.info}
@@ -114,9 +115,10 @@ if insert_seq:
 
 st.divider()
 
-(tab_pro, tab_gel, tab_prot, tab_montaj, tab_dogrula, tab_sorun,
- tab_rap) = st.tabs(
-    [t("Protokol"), t("Jel simülasyonu"), t("Protein"), t("Montaj yöntemleri"),
+(tab_pro, tab_temel, tab_hesap, tab_gel, tab_prot, tab_montaj,
+ tab_dogrula, tab_sorun, tab_rap) = st.tabs(
+    [t("Protokol"), t("Temel protokoller"), t("Hesaplar"),
+     t("Jel simülasyonu"), t("Protein"), t("Montaj yöntemleri"),
      t("Dizileme doğrulaması"), t("Sorun giderme"), t("Rapor")]
 )
 
@@ -186,6 +188,207 @@ with tab_pro:
         file_name=f"{ad}-protokol.md", mime="text/markdown",
         icon=":material/download:",
     )
+
+# ---------------------------------------------------------------------------
+# 1b. Temel protokoller - her klonlama isinde yapilan isler
+# ---------------------------------------------------------------------------
+
+with tab_temel:
+    st.caption(t(
+        "Tasarımdan bağımsız, her klonlama işinde yapılan işler. "
+        "Yukarıdaki Protokol sekmesi bu tasarıma özgü planı verir; "
+        "burası onun çevresindeki rutini. Her protokolün **şart olan "
+        "kontrolü** ve **en sık yapılan hatası** yazılı - yeni "
+        "başlayan birinin düştüğü çukur genellikle protokolde değil, "
+        "atladığı kontroldedir."
+    ))
+    for _anahtar in mt.BENCH:
+        _m = mt.get(_anahtar)
+        if _m is None:
+            continue
+        with st.expander(t("{0} · {1} basamak").format(_m.title,
+                                                       len(_m.steps))):
+            st.caption(_m.amac)
+            for _n, _adim in enumerate(_m.steps, start=1):
+                st.markdown(f"**{_n}.** {_adim}")
+            st.markdown(t("**Gereken malzeme**"))
+            for _x in _m.malzeme:
+                st.markdown(f"* {_x}")
+            st.caption(t("Süre: ") + _m.sure)
+            st.success(t("**Şart olan kontrol:** ") + _m.kontrol,
+                       icon=":material/rule:")
+            st.warning(t("**En sık yapılan hata:** ") + _m.tuzak,
+                       icon=":material/dangerous:")
+            if _m.papers:
+                st.markdown(t("**Kaynak**"))
+                for _k in _m.papers:
+                    st.markdown(f"* {_k}")
+            st.caption(_m.uyari)
+
+    st.download_button(
+        t("Temel protokoller (Markdown)"),
+        data="\n".join(mt.to_markdown(mt.get(k)) for k in mt.BENCH
+                       ).encode("utf-8"),
+        file_name="temel-protokoller.md", mime="text/markdown",
+        icon=":material/download:")
+
+
+# ---------------------------------------------------------------------------
+# 1c. Hesaplar - her gun yapilan, her gun yanlis yapilan aritmetik
+# ---------------------------------------------------------------------------
+
+with tab_hesap:
+    st.caption(t(
+        "Bir klonlamanın başarısızlığı çoğu zaman tasarımdan değil "
+        "bir çarpma hatasından gelir. Her hesap **formülünü de** "
+        "yazar: sonucu gösterip formülü saklamak, yanlış bir sayıyı "
+        "bulunamaz hale getirir."
+    ))
+
+    def _yaz(h):
+        """Hesap sonucunu tek biçimde bas."""
+        st.metric(h.baslik, h.sonuc)
+        st.code(h.formul, language=None)
+        if h.satirlar:
+            st.dataframe(
+                [{t("Alan"): a, t("Değer"): b} for a, b in h.satirlar],
+                hide_index=True, width="stretch")
+        for _n in h.notlar:
+            st.caption(_n)
+
+    h_sec = st.selectbox(
+        t("Hangi hesap?"),
+        ["Seyreltme (C1V1 = C2V2)", "Yüzdelik çözelti",
+         "A260'tan derişim", "Saflık oranları (A260/A280, A260/A230)",
+         "ng ↔ pmol", "rpm ↔ RCF (g)", "PCR ana karışımı",
+         "PCR programı", "Dönüşüm verimi", "Ekim ve seyreltme planı"],
+        format_func=t)
+
+    if h_sec == "Seyreltme (C1V1 = C2V2)":
+        c = st.container(horizontal=True)
+        _stok = c.number_input(t("Stok derişimi"), min_value=0.0,
+                               value=50.0, step=1.0)
+        _hedef = c.number_input(t("Hedef derişim"), min_value=0.0,
+                                value=0.05, step=0.01, format="%.4f")
+        _son = c.number_input(t("Son hacim"), min_value=0.0,
+                              value=500.0, step=10.0)
+        c2 = st.container(horizontal=True)
+        _birim = c2.text_input(t("Derişim birimi"), value="mg/mL",
+                               width=120)
+        _hbirim = c2.text_input(t("Hacim birimi"), value="mL", width=100)
+        _yaz(lc.dilution(_stok, _hedef, _son, _birim, _hbirim))
+
+    elif h_sec == "Yüzdelik çözelti":
+        c = st.container(horizontal=True)
+        _y = c.number_input(t("Yüzde"), min_value=0.0, value=1.0,
+                            step=0.1)
+        _h = c.number_input(t("Hacim (mL)"), min_value=0.0, value=100.0,
+                            step=10.0)
+        _t = c.segmented_control(t("Tür"), ["w/v", "v/v"],
+                                 default="w/v") or "w/v"
+        _yaz(lc.percent_solution(_y, _h, _t))
+
+    elif h_sec == "A260'tan derişim":
+        c = st.container(horizontal=True)
+        _a = c.number_input(t("A260 okuması"), min_value=0.0, value=0.42,
+                            step=0.01, format="%.3f")
+        _s = c.number_input(t("Seyreltme katı"), min_value=1.0,
+                            value=50.0, step=1.0)
+        _tur = c.selectbox(t("Nükleik asit"),
+                           ["dsDNA", "ssDNA / oligo", "RNA"],
+                           format_func=t)
+        _yaz(lc.a260_concentration(_a, _s, _tur))
+
+    elif h_sec == "Saflık oranları (A260/A280, A260/A230)":
+        c = st.container(horizontal=True)
+        _a260 = c.number_input("A260", min_value=0.0, value=0.42,
+                               step=0.01, format="%.3f")
+        _a280 = c.number_input("A280", min_value=0.0, value=0.23,
+                               step=0.01, format="%.3f")
+        _a230 = c.number_input("A230", min_value=0.0, value=0.19,
+                               step=0.01, format="%.3f",
+                               help=t("Sıfır bırakırsanız yalnızca "
+                                      "A260/A280 hesaplanır."))
+        _yaz(lc.purity_ratios(_a260, _a280, _a230))
+
+    elif h_sec == "ng ↔ pmol":
+        c = st.container(horizontal=True)
+        _ng = c.number_input(t("Kütle (ng)"), min_value=0.0, value=50.0,
+                             step=5.0)
+        _bp = c.number_input(t("Uzunluk (bp)"), min_value=1,
+                             value=int(uzunluk), step=100)
+        _yaz(lc.ng_to_pmol(_ng, int(_bp)))
+
+    elif h_sec == "rpm ↔ RCF (g)":
+        c = st.container(horizontal=True)
+        _yon = c.segmented_control(t("Yön"), ["rpm->rcf", "rcf->rpm"],
+                                   default="rpm->rcf") or "rpm->rcf"
+        _d = c.number_input(t("Değer"), min_value=0.0, value=13000.0,
+                            step=500.0)
+        _r = c.number_input(t("Rotor yarıçapı (cm)"), min_value=0.0,
+                            value=8.5, step=0.5,
+                            help=t("Rotorun merkezinden tüpün dibine "
+                                   "olan uzaklık; rotorun kılavuzunda "
+                                   "yazar."))
+        _yaz(lc.rpm_rcf(_d, _r, _yon))
+
+    elif h_sec == "PCR ana karışımı":
+        c = st.container(horizontal=True)
+        _n = c.number_input(t("Reaksiyon sayısı"), min_value=1, value=8,
+                            step=1)
+        _v = c.number_input(t("Reaksiyon hacmi (µL)"), min_value=1.0,
+                            value=25.0, step=5.0)
+        _f = c.number_input(t("Fazla pay (%)"), min_value=0.0,
+                            value=10.0, step=5.0)
+        _yaz(lc.master_mix(int(_n), _v, _f))
+
+    elif h_sec == "PCR programı":
+        c = st.container(horizontal=True)
+        _amp = c.number_input(t("Ürün uzunluğu (bp)"), min_value=1,
+                              value=1500, step=100)
+        _t1 = c.number_input(t("İleri primer Tm"), min_value=0.0,
+                             value=60.0, step=0.5)
+        _t2 = c.number_input(t("Geri primer Tm"), min_value=0.0,
+                             value=61.0, step=0.5)
+        # Polimeraz adları `lc.POLYMERASES` anahtarlarıdır ve dinamik
+        # bir listedir; tarayıcı dinamik listeyi göremez, bu yüzden
+        # adlar burada LİTERAL `t()` çağrısıyla sözlüğe giriyor.
+        # `test_polimeraz_adlari_sayfada_cevrilmis` ikisinin
+        # birbirinden ayrılmadığını denetler.
+        _pol_ad = {
+            "Taq": t("Taq"),
+            "Yüksek sadakatli (Phusion tipi)":
+                t("Yüksek sadakatli (Phusion tipi)"),
+            "Yüksek sadakatli (Q5 tipi)":
+                t("Yüksek sadakatli (Q5 tipi)"),
+        }
+        _pol = st.selectbox(t("Polimeraz"), list(lc.POLYMERASES),
+                            format_func=lambda k: _pol_ad.get(k, k))
+        _yaz(lc.pcr_program(int(_amp), _t1, _t2, _pol))
+
+    elif h_sec == "Dönüşüm verimi":
+        c = st.container(horizontal=True)
+        _kol = c.number_input(t("Plaktaki koloni"), min_value=0,
+                              value=240, step=10)
+        _dna = c.number_input(t("Kullanılan DNA (ng)"), min_value=0.0,
+                              value=0.1, step=0.01, format="%.3f")
+        _ek = c.number_input(t("Ekilen hacim (µL)"), min_value=0.0,
+                             value=100.0, step=10.0)
+        _top = c.number_input(t("Dönüşüm toplam hacmi (µL)"),
+                              min_value=0.0, value=1000.0, step=100.0)
+        _yaz(lc.transformation_efficiency(int(_kol), _dna, _ek, _top))
+
+    else:
+        c = st.container(horizontal=True)
+        _cfu = c.number_input(t("Tahmini derişim (CFU/mL)"),
+                              min_value=0.0, value=2.5e9,
+                              step=1e8, format="%.3e")
+        _hed = c.number_input(t("Hedef koloni sayısı"), min_value=1,
+                              value=100, step=10)
+        _ekh = c.number_input(t("Ekilecek hacim (µL)"), min_value=0.0,
+                              value=100.0, step=10.0)
+        _yaz(lc.plating_plan(_cfu, int(_hed), _ekh))
+
 
 # ---------------------------------------------------------------------------
 # 2. Jel

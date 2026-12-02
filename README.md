@@ -775,7 +775,7 @@ da riske dönüştürülür.
 
 Yol haritası "ifadeyi göster" diyor; `core/methods.py` **nasıl**
 gösterileceğini basamak basamak yazıyor. Hedef, bu işi hiç yapmamış
-birinin okuyup uygulayabilmesi. **11 yöntem, 89 numaralı basamak, 16
+birinin okuyup uygulayabilmesi. **16 yöntem, 129 numaralı basamak, 15
 doğrulanmış atıf.**
 
 | Yöntem | Basamak | Kaynak |
@@ -819,6 +819,55 @@ yöntemini verir. Boş bırakmak "unutulmuş" gibi durur, o yüzden
 yazılıyor — bir test de bunu denetliyor.
 
 
+### Laboratuvar: temel protokoller ve hesaplar
+
+Laboratuvar sayfası tasarıma özgü planı zaten veriyordu; iki sekme
+daha eklendi.
+
+**Temel protokoller** — tasarımdan bağımsız, her klonlama işinde
+yapılan beş iş: kimyasal yetkin hücre hazırlama, alkali lizisle
+plazmit saflaştırma, agaroz jel elektroforezi, koloni PCR ile tarama,
+gliserol stoğu. Hepsi numaralı, hepsinin şart olan kontrolü ve en sık
+yapılan hatası yazılı, üçünün doğrulanmış kaynağı var (Birnboim &
+Doly 1979; Mandel & Higa 1970, Hanahan 1983, Inoue 1990).
+
+**Hesaplar** — bir klonlamanın başarısızlığı çoğu zaman tasarımdan
+değil bir çarpma hatasından gelir. On hesap:
+
+| Hesap | Ne verir |
+|---|---|
+| Seyreltme (C₁V₁ = C₂V₂) | Stok hacmi **ve** seyreltici hacmi ayrı ayrı |
+| Yüzdelik çözelti | Agaroz, akrilamid, bloklama çözeltisi |
+| A260 → derişim | Seyreltme katıyla birlikte |
+| Saflık oranları | A260/A280 ve A260/A230 + **ne anlama geldikleri** |
+| ng ↔ pmol | Montajın gerçek birimi |
+| rpm ↔ RCF | Rotor yarıçapıyla |
+| PCR ana karışımı | Fazla payıyla, kalıp hariç |
+| PCR programı | Bağlanma ve uzatma, polimeraza göre |
+| Dönüşüm verimi | CFU/µg |
+| Ekim ve seyreltme planı | Sayılabilir aralığa düşen basamak |
+
+**Her hesap formülünü de yazar.** Sonucu gösterip formülü saklamak,
+yanlış bir sayıyı bulunamaz hale getirir.
+
+İki ayrıntı bu modülde bulunmuş gerçek hatalardan geldi ve iki test
+onları koruyor:
+
+* Seyreltici hacmi `:.3g` ile biçimlendiriliyordu ve 499,5 mL "500"
+  diye görünüyordu. Kullanıcı stok hacmini son hacme tamamlamak
+  yerine 500 mL'nin üstüne ekler; seyreltme bozulur ve bunu fark
+  etmenin yolu yoktur. Hacim hesabında yuvarlama, hesabın kendisini
+  bozar.
+* Ekim planı basamağı yukarı yuvarlıyordu (`ceil`) ve 2,5×10⁶ katlık
+  seyreltme için 10⁻⁷ öneriyordu — o plakta 25 koloni çıkar, yani
+  sayılabilir aralığın (30-300) altında. En yakına yuvarlamak 10⁻⁶
+  verir ve orada 250 koloni olur.
+
+Hesaplar ham sayıyı da verir (`Hesap.deger`): `sonuc` ve `satirlar`
+gösterim içindir ve yuvarlanmıştır, onları ayrıştırıp sayı elde
+etmeye çalışmak kırılgandır.
+
+
 ## Doğrulama
 
 Bir tasarım aracının "çalışıyor" olması yetmez, "doğru" olması gerekir.
@@ -830,7 +879,7 @@ Bir tasarım aracının "çalışıyor" olması yetmez, "doğru" olması gerekir
 python -m pytest
 ```
 
-441 test, on dört dosyada: dizi motoru, tasarım modülleri, veri
+536 test, on altı dosyada: dizi motoru, tasarım modülleri, veri
 bütünlüğü, PKU tasarımı ve simülasyonu, hastalık kayıt defteri,
 referanstan kes-yapıştır, primer tasarımı, **sipariş listesi, konak
 taşıma, denetim izi ve komut satırı**, **sayfaların kendisi** ve

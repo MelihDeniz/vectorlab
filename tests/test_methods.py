@@ -178,8 +178,17 @@ def test_protokoller_yol_haritasina_baglanmis():
                 for t in p.tasks:
                     if t.method:
                         kullanilan.add(t.method)
-    bagsiz = set(methods.METHODS) - kullanilan
-    assert not bagsiz, f"hiçbir göreve bağlanmayan protokol: {bagsiz}"
+    # Tezgâh protokolleri yol haritasına bağlı DEĞİL ve olmamalı:
+    # her klonlama işinde yapılan, tasarımdan bağımsız işlerdir ve
+    # Laboratuvar sayfasının "Temel protokoller" listesinde durur.
+    bagsiz = set(methods.METHODS) - kullanilan - set(methods.BENCH)
+    assert not bagsiz, (
+        f"ne bir yol haritası görevine bağlı ne de tezgâh listesinde: "
+        f"{bagsiz}")
+    # Tersi de denetlenmeli: tezgâh listesinde olup kütüphanede
+    # bulunmayan bir anahtar, sayfada sessizce eksik bir protokol.
+    for k in methods.BENCH:
+        assert methods.get(k) is not None, f"BENCH'te {k} var, kayıt yok"
 
 
 def test_markdown_ciktisi_tam():

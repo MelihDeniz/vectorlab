@@ -96,6 +96,20 @@ _DROP = ("Herigstad B, Hamilton M, Heersink J. How to optimize the "
          "drop plate method for enumerating bacteria. Journal of "
          "Microbiological Methods 44:121-129 (2001). "
          "doi:10.1016/s0167-7012(00)00241-4 · PMID 11165341")
+_BIRNBOIM = ("Birnboim HC, Doly J. A rapid alkaline extraction "
+             "procedure for screening recombinant plasmid DNA. Nucleic "
+             "Acids Research 7:1513-1523 (1979). "
+             "doi:10.1093/nar/7.6.1513 · PMID 388356")
+_MANDEL = ("Mandel M, Higa A. Calcium-dependent bacteriophage DNA "
+           "infection. Journal of Molecular Biology 53:159-162 (1970). "
+           "doi:10.1016/0022-2836(70)90051-3 · PMID 4922220")
+_HANAHAN = ("Hanahan D. Studies on transformation of Escherichia coli "
+            "with plasmids. Journal of Molecular Biology 166:557-580 "
+            "(1983). doi:10.1016/s0022-2836(83)80284-8 · PMID 6345791")
+_INOUE = ("Inoue H, Nojima H, Okayama H. High efficiency "
+          "transformation of Escherichia coli with plasmids. Gene "
+          "96:23-28 (1990). doi:10.1016/0378-1119(90)90336-p · "
+          "PMID 2265755")
 _ARRIVE = ("Percie du Sert N ve ark. The ARRIVE guidelines 2.0: "
            "updated guidelines for reporting animal research. Journal "
            "of Cerebral Blood Flow and Metabolism 40:1769-1777 (2020). "
@@ -590,7 +604,256 @@ METHODS: dict[str, Method] = {
                "hayvanla yapılan deney sonuç vermez, fazlasıyla "
                "yapılan deney gereksiz hayvan kullanır."),
         papers=[_ARRIVE, _DROP]),
+
+    # --------------------------------------------------- yetkin hücre
+    "yetkin": Method(
+        key="yetkin",
+        title="Kimyasal yetkin hücre hazırlama",
+        amac=("Plazmitin hücreye girebilmesi için hücre zarını "
+              "geçirgen hale getirmek. Satın alınan yetkin hücre "
+              "pahalıdır; kendi hazırladığınız, rutin klonlama için "
+              "fazlasıyla yeterli verim verir."),
+        steps=[
+            "Konağı bir gece zengin besiyerinde büyüt. Ertesi gün taze "
+            "besiyerine 1/100 seyrelt.",
+            "**Üssel fazın ORTASINDA topla** (OD600 yaklaşık 0,4). Bu "
+            "en kritik adım: geç fazda toplanan hücrenin verimi "
+            "belirgin düşer ve telafisi yoktur.",
+            "Kültürü 10 dakika buzda bekleterek soğut. Bu noktadan "
+            "sonra hücreler ASLA oda sıcaklığına çıkmamalı - tüpler, "
+            "tamponlar, pipet uçları, hepsi önceden soğutulmuş olmalı.",
+            "Soğutmalı santrifüjde topla (yaklaşık 4.000 g, 10 dakika, "
+            "+4 °C). Üstteki sıvıyı tamamen dök; kalan besiyeri "
+            "sonraki adımları bozar.",
+            "Çökeltiyi soğuk kalsiyum klorür çözeltisinde nazikçe çöz. "
+            "**Pipetle sertçe karıştırma**: bu aşamada hücre zarı "
+            "kırılgandır ve mekanik zarar verim kaybı demektir.",
+            "Buzda 30 dakika - bir saat bekle. Bekleme süresi verimi "
+            "artırır.",
+            "Tekrar santrifüjle, küçük hacimde soğuk kalsiyum "
+            "klorür + gliserol çözeltisinde çöz.",
+            "Küçük hacimlerde böl, sıvı azotta ya da kuru buz-etanol "
+            "banyosunda ani dondur ve -80 °C'de sakla. Bir tüpü bir "
+            "kez çözüp kullanın; tekrar dondurmak verimi düşürür.",
+            "Verimi bir kontrol plazmitiyle ölç (Hesaplar sekmesindeki "
+            "dönüşüm verimi hesabı). Veriminizi bilmeden klonlama "
+            "sonuçlarını yorumlayamazsınız.",
+        ],
+        malzeme=["Soğutmalı santrifüj", "Kalsiyum klorür çözeltisi",
+                 "Gliserol", "Buz ve önceden soğutulmuş tüpler",
+                 "Kontrol plazmiti (verim ölçümü için)"],
+        sure="1,5 gün",
+        kontrol=("DNA'sız bir tüpü de ısı şokundan geçirip seçilimli "
+                 "plağa ekin: orada koloni çıkıyorsa hücreleriniz "
+                 "zaten dirençli ya da bulaşmış demektir. Ayrıca "
+                 "bilinen bir plazmitle verim ölçümü."),
+        tuzak=("Hücreleri geç fazda toplamak ve soğuk zinciri "
+               "kırmak. İkisi de verimi kat kat düşürür ve ikisi de "
+               "sonradan anlaşılmaz: klonlama tutmaz, siz de "
+               "ligasyonu suçlarsınız."),
+        papers=[_MANDEL, _HANAHAN, _INOUE]),
+
+    # ------------------------------------------------------- miniprep
+    "miniprep": Method(
+        key="miniprep",
+        title="Plazmit saflaştırma (alkali lizis)",
+        amac=("Bakteriden plazmiti ayırmak. Ticari kitler de bu "
+              "yöntemin üstüne kuruludur; kimyasını bilmek, kit "
+              "tutmadığında nerede aranacağını bilmek demektir."),
+        steps=[
+            "Tek koloniden, seçilimli besiyerinde bir gece kültür "
+            "büyüt (tipik olarak 1-5 mL).",
+            "Hücreleri santrifüjle topla ve besiyerini tamamen dök.",
+            "**Çözme tamponunda** iyice çöz - topak kalmamalı. Kalan "
+            "topak, lizisin o hücrelere ulaşmaması ve verim kaybı "
+            "demektir.",
+            "**Lizis tamponunu** (sodyum hidroksit + SDS) ekle ve "
+            "tüpü ters çevirerek 4-6 kez karıştır. **Vorteks "
+            "KULLANMAYIN:** alkali ortamda kromozomal DNA kırılır ve "
+            "kırıkları plazmitinize karışır, bir daha ayıramazsınız.",
+            "En fazla 5 dakika bekle. Uzun alkali teması plazmiti de "
+            "geri dönüşsüz biçimde denatüre eder.",
+            "**Nötralizasyon tamponunu** (potasyum asetat) ekle ve "
+            "yine ters çevirerek karıştır. Beyaz çökelti görünür: "
+            "bu, SDS'e bağlanmış protein ve kromozomal DNA'dır. "
+            "Plazmit küçük ve süpersarmal olduğu için çözeltide "
+            "kalır - yöntemin bütün fikri budur.",
+            "Yüksek hızda santrifüjle ve berrak üst sıvıyı al. "
+            "Çökeltiden parça taşımamaya dikkat et.",
+            "Kolonla ya da izopropanol çöktürmesiyle saflaştır, "
+            "etanolle yıka, kurut ve tamponda çöz. A260/A230 "
+            "oranını mutlaka ölç (Hesaplar sekmesi): düşükse tuz "
+            "kalmıştır ve sonraki enzim reaksiyonları tutmaz.",
+        ],
+        malzeme=["Çözme, lizis ve nötralizasyon tamponları",
+                 "Masa üstü santrifüj", "İzopropanol ve etanol",
+                 "Saflaştırma kolonu (ya da çöktürme malzemesi)",
+                 "Spektrofotometre"],
+        sure="Bir gece kültür + yarım gün",
+        kontrol=("Saflaştırdığınız plazmiti kesim enzimiyle "
+                 "doğrulayın: beklenen bantları vermiyorsa elinizdeki "
+                 "plazmit beklediğiniz plazmit değildir. Jelde "
+                 "bulaşık bir iz görüyorsanız kromozomal DNA "
+                 "taşımışsınız demektir."),
+        tuzak=("Lizis adımında vortekslemek ve 5 dakikadan uzun "
+               "beklemek. İkisi de örneği kromozomal DNA ile "
+               "kirletir; sonuç dizilemede karışık okuma olarak "
+               "karşınıza çıkar ve sebebini bulmak zordur."),
+        papers=[_BIRNBOIM]),
+
+    # ------------------------------------------------------ agaroz jel
+    "agaroz": Method(
+        key="agaroz",
+        title="Agaroz jel elektroforezi",
+        amac=("DNA parçalarını boyuna göre ayırmak: kesimin tutup "
+              "tutmadığını, PCR'ın doğru ürünü verip vermediğini "
+              "ve plazmitin bütün olup olmadığını gösteren temel "
+              "yöntem."),
+        steps=[
+            "Jel yüzdesini ayıracağınız boy aralığına göre seç: büyük "
+            "parçalar (5 kb üstü) için düşük yüzde, küçük parçalar "
+            "(500 bp altı) için yüksek yüzde ayırır. Hesaplar "
+            "sekmesindeki yüzdelik çözelti hesabı kaç gram agaroz "
+            "gerektiğini verir.",
+            "Agarozu **tamponla** (TAE ya da TBE) karıştır, suyla "
+            "değil. Mikrodalgada aralıklarla ısıt ve her arada "
+            "çalkala; taşma ve ani kaynama tehlikesi vardır.",
+            "Elle tutulabilecek sıcaklığa kadar soğut, sonra DNA "
+            "boyasını ekle. Sıcakken eklemek boyayı bozar.",
+            "Tarağı yerleştirip dök, kabarcıkları kenara it ve "
+            "donmasını bekle.",
+            "Jeli tankın içine al ve aynı tamponla üstünü örtecek "
+            "kadar doldur. **Jel döktüğünüz tamponla yürütme "
+            "tamponu aynı olmalı**: farklı iyon gücü bantları "
+            "eğriltir.",
+            "Örnekleri yükleme boyasıyla karıştırıp kuyulara koy. Bir "
+            "kuyuya mutlaka **boy belirteci** yükle; belirteçsiz jel "
+            "ölçüm değil, fotoğraftır.",
+            "Yürüt. Düşük voltaj daha iyi ayırır, yüksek voltaj daha "
+            "hızlıdır ama jeli ısıtır ve bantları yayar. Boya "
+            "cephesi jelin sonuna yaklaşınca durdur - geçerse küçük "
+            "parçalar jelden çıkar ve kaybolur.",
+            "Görüntüle. Bant boyunu belirteçle karşılaştırarak oku; "
+            "Jel simülasyonu sekmesi beklediğiniz bant desenini "
+            "önceden gösterir, böylece jele ne arayacağınızı "
+            "bilerek bakarsınız.",
+        ],
+        malzeme=["Agaroz", "TAE ya da TBE tamponu", "DNA boyası",
+                 "Jel tankı ve güç kaynağı", "Boy belirteci",
+                 "Görüntüleme sistemi"],
+        sure="Yarım gün",
+        kontrol=("Kesilmemiş plazmiti de bir kuyuya yükleyin: "
+                 "kesilmiş ve kesilmemiş örnek yan yana olmadan "
+                 "kesimin tutup tutmadığı anlaşılmaz. Süpersarmal "
+                 "plazmit, aynı boydaki doğrusal DNA'dan farklı "
+                 "yürür - bu yüzden kesilmemiş plazmitin jeldeki "
+                 "yeri gerçek boyunu vermez."),
+        tuzak=("Jeli suyla hazırlamak. İyon yoksa akım geçmez ve DNA "
+               "yürümez; bu hata jel donduktan sonra fark edilir ve "
+               "baştan başlamak gerekir."),
+        papers=[]),
+
+    # ----------------------------------------------------- koloni PCR
+    "kolonipcr": Method(
+        key="kolonipcr",
+        title="Koloni PCR ile tarama",
+        amac=("Plak üstündeki hangi kolonilerin doğru yapıyı "
+              "taşıdığını, miniprep yapmadan ve dizileme parası "
+              "ödemeden anlamak."),
+        steps=[
+            "Primerleri **vektöre çapala**: insertin iki yanındaki "
+            "vektör dizisinden tasarlanan primerler hem boş hem dolu "
+            "vektörde ürün verir ve ikisi boyutla ayrılır. İki primer "
+            "de insertin içindeyse boş vektörde hiç ürün çıkmaz ve "
+            "başarısız PCR ile boş vektörü ayıramazsınız. Primer "
+            "tasarımı sayfası bu primerleri tasarımınızdan üretir.",
+            "Beklenen iki boyu önceden yaz: boş vektörde ve insert "
+            "varken. Aradaki fark 100 bp'den küçükse jelde "
+            "ayrılmaz - o durumda primerleri yeniden tasarlayın.",
+            "Taranacak kolonileri plakta numaralandır ve **yedek "
+            "plağa da aynı numarayla ek**. PCR kolonisini "
+            "tüketir; yedek plak olmadan doğru çıkan koloniyi "
+            "bulamazsınız.",
+            "Steril bir uçla koloniden azıcık al. **Az al:** fazla "
+            "hücre PCR'ı baskılar. Ucu önce yedek plağa, sonra PCR "
+            "tüpüne değdir.",
+            "PCR karışımını ana karışım olarak hazırla (Hesaplar "
+            "sekmesi), kalıp olarak koloniyi kullan.",
+            "Başlangıç denatürasyonunu uzun tut (5-10 dakika): "
+            "hücrelerin açılıp DNA'yı salması gerekir, normal PCR'dan "
+            "farklı olan tek nokta budur.",
+            "Programı yürüt ve ürünleri jelde boy belirteciyle "
+            "birlikte koş.",
+            "Doğru boyu veren kolonileri yedek plaktan alıp sıvı "
+            "kültüre ek, miniprep yap ve **dizileyerek doğrula**. "
+            "Koloni PCR bir tarama yöntemidir, kanıt değil: doğru "
+            "boy, doğru dizi demek değildir.",
+        ],
+        malzeme=["PCR karışımı ve vektör çapalı primerler",
+                 "Steril uç ya da kürdan", "Yedek plak",
+                 "Termal döngü cihazı", "Jel düzeneği"],
+        sure="1 gün",
+        kontrol=("Pozitif kontrol olarak boş vektör plazmiti, negatif "
+                 "kontrol olarak kalıpsız (sadece su) tüp. Negatif "
+                 "kontrolde bant çıkıyorsa karışımınız bulaşmıştır "
+                 "ve bütün sonuçlar geçersizdir."),
+        tuzak=("Yedek plağı atlamak. Doğru koloniyi bulup da elinizde "
+               "o koloniden kalmamış olması, baştan başlamak "
+               "demektir - ve bu, en sık tekrarlanan zaman kaybıdır."),
+        papers=[]),
+
+    # ---------------------------------------------------- suş saklama
+    "stok": Method(
+        key="stok",
+        title="Gliserol stoğu ve suş saklama",
+        amac=("Doğrulanmış suşu kalıcı olarak saklamak. Bir suşu "
+              "kaybetmek, onu üreten bütün işi kaybetmektir."),
+        steps=[
+            "Doğrulanmış tek koloniden, seçilimli besiyerinde bir "
+            "gece kültür büyüt.",
+            "Steril gliserolü kültürle karıştır. Son gliserol oranı "
+            "tipik olarak %15-25 arasındadır; gliserol hücre içinde "
+            "buz kristali oluşmasını engeller.",
+            "İyice karıştır ama köpürtme. Eşit dağılmamış gliserol, "
+            "tüpün bir kısmında koruma olmaması demektir.",
+            "En az **iki ayrı tüp** hazırla ve ayrı yerlerde sakla. "
+            "Tek tüp, dolap arızasında suşun tamamen kaybı demektir.",
+            "Etiketi tam yaz: suş adı, plazmit adı, marker, tarih, "
+            "kimin yaptığı. Altı ay sonra 'pVL-1' yazan bir tüp "
+            "hiçbir şey ifade etmez.",
+            "-80 °C'de sakla. Kullanırken tüpü **çözme**: üstünden "
+            "steril bir uçla kazı ve hemen geri koy. Çözüp "
+            "dondurmak her seferinde canlılığı düşürür.",
+            "Stoğu kurduktan sonra bir tüpten tekrar ek ve "
+            "büyüdüğünü doğrula. Büyümeyen bir stok, varlığından "
+            "emin olduğunuz ama elinizde olmayan bir suştur.",
+        ],
+        malzeme=["Steril gliserol", "Kriyo tüpler", "-80 °C dolap",
+                 "Silinmeyen etiket kalemi"],
+        sure="Bir gece kültür + 1 saat",
+        kontrol=("Stok kurulduktan sonra bir tüpten ekim yapıp "
+                 "büyümesini ve plazmiti hâlâ taşıdığını (seçilimli "
+                 "plak) doğrulayın."),
+        tuzak=("Tek tüp hazırlamak ve stoğu doğrulamadan 'bitti' "
+               "saymak. İkisi de aynı sonuca çıkar: suşa ihtiyaç "
+               "duyduğunuz gün elinizde olmaması."),
+        papers=[]),
+
 }
+
+
+#: Laboratuvar sayfasındaki "Temel protokoller" listesi.
+#:
+#: Bu protokoller yol haritasının bir aşamasına bağlı DEĞİL ve
+#: olmamalı: her klonlama işinde yapılan, tasarımdan bağımsız
+#: işlerdir. Yol haritası tasarıma özgü olanı anlatır, Laboratuvar
+#: sayfası her seferinde gerekeni.
+#:
+#: Liste bir testle korunuyor: kütüphanedeki her protokol ya bir yol
+#: haritası görevine bağlı olmalı ya da burada bulunmalı. Hiçbirine
+#: girmeyen protokol, yazılıp hiçbir yerde gösterilmeyen protokoldür.
+BENCH: tuple[str, ...] = ("yetkin", "miniprep", "agaroz", "kolonipcr",
+                          "stok")
 
 
 def get(key: str) -> Method | None:
