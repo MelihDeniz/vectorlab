@@ -107,6 +107,19 @@ def short_label(name: str, limit: int = 24) -> str:
     return s or name[:limit]
 
 
+def span_length(f: Feature, total: int) -> int:
+    """Özniteliğin uzunluğu; orijini saran öznitelikler için de doğru."""
+    if f.start <= f.end:
+        return f.end - f.start + 1
+    return total - f.start + 1 + f.end
+
+
+def coord_label(f: Feature, total: int, limit: int = 24) -> str:
+    """Etiket metnine konum ve uzunluğu ekle: 'stlA  1982–3580 (1599 bç)'."""
+    return f"{short_label(f.name, limit)}  {f.start}–{f.end} " \
+           f"({span_length(f, total)} bç)"
+
+
 def _declutter(labels: list[dict], min_gap: float = 16.5) -> list[dict]:
     """Aynı tarafa düşen etiketleri dikeyde ayır."""
     for side in ("l", "r"):
@@ -129,20 +142,25 @@ def circular_map(
     sites: dict[str, list[int]] | None = None,
     size: int = 660,
     show_legend: bool = True,
+    show_coords: bool = False,
 ) -> str:
-    """Dairesel plazmit haritası döndür (SVG string)."""
+    """Dairesel plazmit haritası döndür (SVG string).
+
+    `show_coords=True` ile her etiketin yanına konum ve uzunluk yazılır
+    (sunum ve rapor için); etiketler uzadığından tuval de genişletilir.
+    """
     if length <= 0:
         return "<svg xmlns='http://www.w3.org/2000/svg'></svg>"
 
     sites = sites or {}
     # Tuval daireden geniş: etiketler iki yana açıldığı için yan boşluk gerekir.
     H = size
-    W = int(size * 1.42)
+    W = int(size * (1.78 if show_coords else 1.42))
     cx, cy = W / 2, H / 2
     R = size * 0.26          # iskelet yarıçapı
     band = size * 0.038      # özellik bandı kalınlığı
     label_r = R + band * 1.6
-    label_edge = size * 0.40  # etiket metninin başladığı yatay mesafe
+    label_edge = size * (0.44 if show_coords else 0.40)  # etiket metninin başladığı yatay mesafe
 
     parts: list[str] = []
 
@@ -193,13 +211,14 @@ def circular_map(
         mid = a0 + ((a1 - a0) % (2 * math.pi)) / 2
         lx, ly = _pol(cx, cy, label_r, mid)
         labels.append({
-            "x": lx, "y": ly, "angle": mid, "text": short_label(f.name),
+            "x": lx, "y": ly, "angle": mid,
+            "text": coord_label(f, length) if show_coords else short_label(f.name),
             "full": f.name, "color": color,
             "side": "r" if math.cos(mid) >= 0 else "l",
         })
 
     # --- Etiketler (çakışma giderme + kılavuz çizgi)
-    labels = _declutter(labels)
+    labels = _declutter(labels, 18.5 if show_coords else 16.5)
     for lb in labels:
         ax, ay = _pol(cx, cy, R + band * 0.6, lb["angle"])
         edge = cx + (label_edge if lb["side"] == "r" else -label_edge)

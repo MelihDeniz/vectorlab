@@ -72,6 +72,28 @@ def _format_func_secenekleri(node: ast.Call) -> list[str]:
             if isinstance(e, ast.Constant) and isinstance(e.value, str)]
 
 
+#: Örnek tasarımların adları ve açıklamaları `core/demo.py` içinde
+#: veri olarak durur ve sayfalara DİNAMİK liste olarak gider; tarayıcı
+#: dinamik listeyi göremez. Bunlar ekranda görünen metinler, o yüzden
+#: buradan toplanır - yoksa çevrilmedikleri hiç fark edilmez ve
+#: kapsam yine %100 görünür.
+def _demo_metinleri() -> list[str]:
+    yol = KOK / "core" / "demo.py"
+    if not yol.exists():
+        return []
+    out: list[str] = []
+    agac = ast.parse(yol.read_text(encoding="utf-8"))
+    for node in ast.walk(agac):
+        if not (isinstance(node, ast.Call)
+                and getattr(node.func, "id", None) == "Ornek"):
+            continue
+        for kw in node.keywords:
+            if kw.arg in ("ad", "aciklama") and isinstance(
+                    kw.value, ast.Constant):
+                out.append(kw.value.value)
+    return out
+
+
 def kaynak_metinler() -> list[str]:
     """Çevrilebilir metinler: `t("...")` argümanları ve widget seçenekleri.
 
@@ -99,6 +121,8 @@ def kaynak_metinler() -> list[str]:
                 ekle(node.args[0].value)
             for s in _format_func_secenekleri(node):
                 ekle(s)
+    for s in _demo_metinleri():
+        ekle(s)
     return out
 
 

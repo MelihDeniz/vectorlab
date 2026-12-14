@@ -868,6 +868,55 @@ gösterim içindir ve yuvarlanmıştır, onları ayrıştırıp sayı elde
 etmeye çalışmak kırılgandır.
 
 
+### İlk açılış: hazır örnekler
+
+Uygulamayı ilk açan biri gezinmeye başladığında on altı sayfanın
+**altısı** "Tasarımcı sayfasında henüz bir yapı yok" diyordu. Doğru
+bir cümle, ama uygulamayı ilk kez deneyen için bozuk görünüyor -
+üstelik tam da en çok iş yapan sayfalarda (Primer, Konak taşıma,
+Sipariş, Yol haritası, Laboratuvar, Enzimler).
+
+Şablonlar daha önce `app_pages/designer.py` içine gömülüydü ve
+yalnızca oradan yüklenebiliyordu: önce Tasarımcı'ya gitmek, açılır
+listeyi bulmak, "Şablonu yükle" demek. Üç adım, hiçbiri
+keşfedilebilir değil.
+
+Artık örnekler `core/demo.py` içinde, Tasarımcı da oradan okuyor, ve
+**boş kalan her sayfa aynı örnekleri kendi üstünde tek tıkla
+yüklüyor**:
+
+| Örnek | Ne gösterir |
+|---|---|
+| pET tipi ifade vektörü | İfadenin standardı; Protein, Laboratuvar |
+| pUC tipi klonlama vektörü | Mavi/beyaz tarama; Enzimler, Primer |
+| Arabinozla kademeli ifade | Kademelendirme, His + TEV |
+| Sabit ifadeli sentetik devre | iGEM parçaları, düşük kopya |
+| Terapötik: elafin | Sinyal peptidi + insan geni → Konak taşıma, Yol haritası |
+| Terapötik: PKU, Nissle ΔdapA | İçerme, hayvan modeli, GDO izni |
+
+Altısının da denetimden **hatasız** geçtiği bir testle korunuyor
+(`test_ornekler_denetimden_hatasiz_geciyor`): hata veren bir örnek,
+uygulamayı ilk deneyen kişiye bozuk görünür ve bütün amacı tersine
+çevirir. Yükleme hem `design_parts`'ı hem Tasarımcı'nın widget
+anahtarlarını yazar - yalnızca birini yazmak, yüklendiği sayfada
+çalışıp Tasarımcı'ya geçince kaybolan bir tasarım üretirdi.
+
+**Bu çalışma iki tutarsızlık da ortaya çıkardı** ve ikisi de
+düzeltildi:
+
+* Laboratuvar protokolü `ccdAB` ve `thyA` markerlarını tanımıyor,
+  "seçilim markerı yok" diyordu - oysa hastalık kayıt defterindeki
+  idame merdiveni tam olarak bunları **öneriyor**. Artık ikisi ayrı
+  ayrı ele alınıyor, çünkü farklı şeyler yapıyorlar: thyA
+  transformasyondan hemen sonra da seçer, toksin-antitoksin ise
+  **idame eder ama seçmez** (plazmit almamış hücreyi öldüren bir şey
+  yoktur).
+* PfnrS için "promotör tanınmadı" deniyordu. Tanınıyor; kimyasal
+  indükleyicisi yok, çünkü oksijensizlikte kendiliğinden açılıyor.
+  Doğru mesaj artık aerobik şişede ifade görülmeyeceğini söylüyor -
+  bu, o tasarımda en sık yapılan yorum hatası.
+
+
 ## Doğrulama
 
 Bir tasarım aracının "çalışıyor" olması yetmez, "doğru" olması gerekir.
@@ -879,7 +928,7 @@ Bir tasarım aracının "çalışıyor" olması yetmez, "doğru" olması gerekir
 python -m pytest
 ```
 
-536 test, on altı dosyada: dizi motoru, tasarım modülleri, veri
+592 test, on yedi dosyada: dizi motoru, tasarım modülleri, veri
 bütünlüğü, PKU tasarımı ve simülasyonu, hastalık kayıt defteri,
 referanstan kes-yapıştır, primer tasarımı, **sipariş listesi, konak
 taşıma, denetim izi ve komut satırı**, **sayfaların kendisi** ve

@@ -17,10 +17,12 @@ hastalığın biyobelirteci olur.
 
 import streamlit as st
 
-from core import db, disease_seed as ds, procure, roadmap as rm
+from core import db, demo, disease_seed as ds, procure, roadmap as rm
 from core.assembly import assemble, sort_canonical
 from core.i18n import t
+from core.parts_seed import DESIGNER_CATEGORIES
 from core.validate import validate
+SAYFA_ANAHTARI = "roadmap"
 
 st.caption(t(
     "Tasarım bitince iş bitmiyor: sıradaki soru bu vektörü gerçekten "
@@ -69,6 +71,20 @@ else:
                   "parça seçin ya da yukarıdan hastalık kayıt "
                   "defterinden bir tasarım alın."),
                 icon=":material/science:")
+        # Boş durumda kullanıcıyı başka bir sayfaya göndermek yerine
+        # örneği BURADA yüklet: uygulamayı ilk açan biri için altı
+        # sayfanın "henüz yapı yok" demesi, bozuk görünmenin en kısa
+        # yoludur. Örnekler `core/demo.py` içinde ve hepsinin denetimden
+        # hatasız geçtiği bir testle korunuyor.
+        st.caption(t("Ya da hazır bir örnekle başlayın:"))
+        _oc = st.container(horizontal=True)
+        for _o in demo.ORNEKLER:
+            if _oc.button(t(_o.ad), key=f"ornek_{SAYFA_ANAHTARI}_{_o.key}",
+                          help=t(_o.aciklama)):
+                demo.yukle(st.session_state, _o.key,
+                           {p["part_id"]: p for p in db.list_parts()},
+                           DESIGNER_CATEGORIES)
+                st.rerun()
         st.stop()
 
 # ---------------------------------------------------------------------------

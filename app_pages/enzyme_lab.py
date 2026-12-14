@@ -2,10 +2,13 @@
 
 import streamlit as st
 
-from core import db, enzymes as ez, notice
+from core import db, demo, enzymes as ez, notice
 from core.assembly import assemble, sort_canonical
 from core.seq_utils import clean_seq
 from core.i18n import t
+from core.parts_seed import DESIGNER_CATEGORIES
+
+SAYFA_ANAHTARI = "enzyme_lab"
 
 lib = ez.library_size()
 st.caption(
@@ -137,6 +140,18 @@ with tab_cut:
         if not ids:
             st.info(t("Tasarımcı sayfasında henüz bir yapı yok."),
                     icon=":material/construction:")
+            # Boş durumda başka bir sayfaya göndermek yerine örneği
+            # BURADA yüklet: uygulamayı ilk açan biri için sayfanın
+            # "henüz yapı yok" demesi, bozuk görünmenin en kısa yoludur.
+            st.caption(t("Ya da hazır bir örnekle başlayın:"))
+            _oc = st.container(horizontal=True)
+            for _o in demo.ORNEKLER:
+                if _oc.button(t(_o.ad), key=f"ornek_{SAYFA_ANAHTARI}_{_o.key}",
+                              help=t(_o.aciklama)):
+                    demo.yukle(st.session_state, _o.key,
+                               {p["part_id"]: p for p in db.list_parts()},
+                               DESIGNER_CATEGORIES)
+                    st.rerun()
         else:
             vec = assemble(
                 st.session_state.get("design_name", "yapı"),

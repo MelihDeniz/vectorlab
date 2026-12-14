@@ -57,3 +57,35 @@ def test_klinik_sabitler_kaynakla_uyumlu():
     assert S.CLINICAL_DROP == 0.40
     assert S.CLINICAL_DROP_CI == (0.24, 0.52)
     assert S.SYNB1934_AUC_DROP > S.SYNB1618_AUC_DROP
+
+
+def test_diyet_carpani_phe_yukseltir():
+    """Diyet çarpanı arttıkça açlık Phe'si artmalı (model monotonluğu)."""
+    from core.pku_sim import Params, calibrate, simulate
+    p = calibrate()
+    dusuk = simulate(Params(**{**p.__dict__, "diyet_carpani": 0.5}), 0.0).aclik_phe
+    yuksek = simulate(Params(**{**p.__dict__, "diyet_carpani": 1.5}), 0.0).aclik_phe
+    assert dusuk < yuksek
+
+
+def test_tolerans_hedefi_tutturur():
+    """Bulunan çarpanda açlık Phe'si hedefe oturmalı."""
+    from core.pku_sim import Params, calibrate, simulate, tolerans, HEDEF_PHE
+    p = calibrate()
+    m = tolerans(p, 1.0)
+    c = simulate(Params(**{**p.__dict__, "diyet_carpani": m}), 1.0).aclik_phe
+    assert abs(c - HEDEF_PHE) < 1.0
+
+
+def test_aktivite_artinca_tolerans_artar():
+    """Bakteri aktivitesi arttıkça tolere edilen diyet de artmalı."""
+    from core.pku_sim import tolerans_tablosu
+    _, tab = tolerans_tablosu((0.0, 1.0, 2.0))
+    assert tab[0.0]["carpan"] < tab[1.0]["carpan"] < tab[2.0]["carpan"]
+
+
+def test_tedavisiz_tolerans_kazanci_bir():
+    """Tedavisiz durumun kendine göre kazancı 1.0 olmalı."""
+    from core.pku_sim import tolerans_tablosu
+    _, tab = tolerans_tablosu((0.0, 1.0))
+    assert abs(tab[0.0]["kazanc"] - 1.0) < 1e-6

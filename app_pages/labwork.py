@@ -5,7 +5,7 @@ import base64
 import streamlit as st
 
 from core import (
-    assembly_methods as am, db, enzymes as ez, gel, protein,
+    assembly_methods as am, db, demo, enzymes as ez, gel, protein,
     protocol as pr, ref_vectors as rv, report, troubleshoot as ts,
     verification as vf,
 )
@@ -16,6 +16,9 @@ from core.seq_utils import clean_seq, find_orfs, translate_cds
 from core.validate import validate
 from core import labcalc as lc, methods as mt
 from core.i18n import t
+from core.parts_seed import DESIGNER_CATEGORIES
+
+SAYFA_ANAHTARI = "labwork"
 
 SEV_BOX = {"hata": st.error, "uyari": st.warning, "bilgi": st.info}
 SEV_ICON = {"hata": ":material/error:", "uyari": ":material/warning:",
@@ -65,6 +68,18 @@ if kaynak == "Tasarımcıdaki yapı":
             "Sihirbaz'ı çalıştırın; sonra buraya dönün."),
             icon=":material/construction:",
         )
+        # Boş durumda başka bir sayfaya göndermek yerine örneği
+        # BURADA yüklet: uygulamayı ilk açan biri için sayfanın
+        # "henüz yapı yok" demesi, bozuk görünmenin en kısa yoludur.
+        st.caption(t("Ya da hazır bir örnekle başlayın:"))
+        _oc = st.container(horizontal=True)
+        for _o in demo.ORNEKLER:
+            if _oc.button(t(_o.ad), key=f"ornek_{SAYFA_ANAHTARI}_{_o.key}",
+                          help=t(_o.aciklama)):
+                demo.yukle(st.session_state, _o.key,
+                           {p["part_id"]: p for p in db.list_parts()},
+                           DESIGNER_CATEGORIES)
+                st.rerun()
     else:
         parcalar = sort_canonical(db.get_parts(ids))
         insert = clean_seq(st.session_state.get("design_insert", ""))

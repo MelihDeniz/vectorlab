@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from core import db, enzymes as ez, library as lib
+from core import demo, db, enzymes as ez, library as lib
 from core.assembly import assemble, sort_canonical, to_fasta, to_genbank
 from core.env import SHARED_NOTICE, is_shared_deployment
 from core.parts_seed import CATEGORY_TR, DESIGNER_CATEGORIES
@@ -57,43 +57,31 @@ left, right = st.columns([0.38, 0.62], gap="large")
 with left:
     st.subheader(t("Parçalar"))
 
-    preset = st.selectbox(
-        t("Hazır şablondan başla"),
-        ["— seçim yok —", "pET tipi ifade vektörü", "pUC tipi klonlama vektörü",
-         "Arabinozla indüklenen (P-BAD)", "Sabit ifade (sentetik devre)"],
-    format_func=t)
-    presets = {
-        "pET tipi ifade vektörü": (
-            ["PRO_T7LAC", "RBS_PET", "MCS_PET28", "TER_T7", "ORI_COLE1",
-             "MRK_KAN", "REG_LACI"], "BL21DE3", "ifade"),
-        "pUC tipi klonlama vektörü": (
-            ["PRO_LAC", "RPT_LACZA", "MCS_PUC19", "ORI_PUC", "MRK_BLA"],
-            "DH5A", "klonlama"),
-        "Arabinozla indüklenen (P-BAD)": (
-            ["REG_ARAC", "PRO_ARABAD", "RBS_B0034", "TAG_HIS6", "PRS_TEV",
-             "TER_B0015", "ORI_PBR322", "MRK_BLA"], "TOP10", "ifade"),
-        "Sabit ifade (sentetik devre)": (
-            ["PRO_J23105", "RBS_B0032", "RPT_SFGFP", "TER_B0015", "ORI_P15A",
-             "MRK_CAT"], "DH5A", "ifade"),
-    }
+    # Şablonlar artık `core/demo.py` içinde: Tasarımcı ile boş kalan
+    # öteki sayfalar AYNI listeden okur. İki yerde ayrı tutulsaydı
+    # biri sessizce eskir ve kullanıcı hangi sayfadan yüklediğine
+    # göre farklı tasarım alırdı.
+    _secenekler = [t("— seçim yok —")] + [o.ad for o in demo.ORNEKLER]
+    preset = st.selectbox(t("Hazır şablondan başla"), _secenekler,
+                          format_func=t,
+                          help=t("Örnekler boş kalan sayfalarda da "
+                                 "tek tıkla yüklenebilir."))
+    _ad_anahtar = {o.ad: o.key for o in demo.ORNEKLER}
     # Kategori sırası `core/parts_seed.py` içinde; Projeler sayfası da
     # kayıtlı tasarımı geri yüklerken aynı listeye ihtiyaç duyuyor.
     # Seçim durumu bu widget'ların kendisinde tutulur.
     CATS = DESIGNER_CATEGORIES
 
-    if preset in presets and st.button(t("Şablonu yükle"), icon=":material/download:"):
-        ids, h, purpose = presets[preset]
-        # Widget key'leri doğrudan yazılmalı: key verilmiş bir multiselect
-        # kendi durumunu korur ve `default` parametresini sonraki
-        # çalışmalarda yok sayar.
-        for cat in CATS:
-            st.session_state[f"ms_{cat}"] = [
-                pid for pid in ids
-                if parts_by_id.get(pid, {}).get("category") == cat
-            ]
-        st.session_state.design_host = h
-        st.session_state.design_purpose = purpose
-        st.rerun()
+    if preset in _ad_anahtar:
+        _o = demo.by_key(_ad_anahtar[preset])
+        st.caption(t(_o.aciklama))
+        if st.button(t("Şablonu yükle"), icon=":material/download:"):
+            # Widget key'leri doğrudan yazılmalı: key verilmiş bir
+            # multiselect kendi durumunu korur ve `default`
+            # parametresini sonraki çalışmalarda yok sayar.
+            # `demo.yukle` hem onları hem `design_parts`'ı yazar.
+            demo.yukle(st.session_state, _o.key, parts_by_id, CATS)
+            st.rerun()
 
     st.markdown("")
 

@@ -56,6 +56,11 @@ CLINICAL_DROP_CI = (0.24, 0.52)
 SYNB1618_AUC_DROP = 0.34
 SYNB1934_AUC_DROP = 0.43
 
+#: [L] Avrupa PKU kılavuzunda 12 yaş üstü için önerilen üst sınır
+#: (µM). Protein toleransı analizinde "güvenli" kabul edilen eşik budur;
+#: 12 yaş altı için 360 µM kullanılmalıdır.
+HEDEF_PHE = 600.0
+
 
 @dataclass
 class Params:
@@ -67,6 +72,10 @@ class Params:
     # [V] Toplam giriş, tedavisiz denge BASELINE_PHE olacak şekilde
     # k_sentez * BASELINE_PHE'den türetilir; %60 diyet, %40 doku yıkımı.
     diyet_payi: float = 0.60
+    # [V] Diyetle alınan Phe'nin çarpanı. 1.0 = hastanın mevcut diyeti.
+    # Protein toleransı analizinde bu çarpan aranır: tedaviyle birlikte
+    # hedef Phe'yi aşmadan diyet kaç katına çıkarılabilir?
+    diyet_carpani: float = 1.0
     # [V] Öğün saatleri ve emilim süresi (saat).
     ogun_saatleri: tuple[float, ...] = (8.0, 13.0, 19.0)
     emilim_suresi: float = 2.0
@@ -93,7 +102,8 @@ class Params:
     @property
     def ogun_basina(self) -> float:
         """Bir öğünden emilen toplam Phe (µM)."""
-        return self.toplam_giris * self.diyet_payi * 24.0 / len(self.ogun_saatleri)
+        return (self.toplam_giris * self.diyet_payi * self.diyet_carpani
+                * 24.0 / len(self.ogun_saatleri))
 
 
 def _ogun_hizi(t: float, p: Params) -> float:
@@ -226,3 +236,48 @@ def dusus_yuzdesi(runs: list[Run]) -> dict[float, float]:
     if taban is None:
         taban = max(r.aclik_phe for r in runs)
     return {r.aktivite: (taban - r.aclik_phe) / taban * 100.0 for r in runs}
+
+
+# ---------------------------------------------------------------------------
+# Protein toleransı
+# ---------------------------------------------------------------------------
+
+
+def tolerans(p: Params, aktivite: float,
+             hedef_phe: float = HEDEF_PHE) -> float:
+    """Hedef Phe aşılmadan diyetin çıkarılabileceği çarpanı bul.
+
+    Dönen değer, hastanın mevcut diyetinin kaç katına çıkabileceğidir.
+    aktivite = 0.0 için bu, tedavisiz toleransı verir (referans nokta).
+
+    NOT: Çarpan görelidir. Mutlak mg Phe'ye çevirmek için hastanın
+    tedavisiz toleransının mg cinsinden bilinmesi gerekir; model bunu
+    kendisi üretmez.
+    """
+    def aclik(m: float) -> float:
+        q = Params(**{**p.__dict__, "diyet_carpani": m})
+        return simulate(q, aktivite).aclik_phe
+
+    alt, ust = 0.0, 1.0
+    while aclik(ust) < hedef_phe and ust < 1e4:
+        ust *= 2.0
+    for _ in range(60):
+        orta = (alt + ust) / 2.0
+        if aclik(orta) < hedef_phe:
+            alt = orta
+        else:
+            ust = orta
+    return (alt + ust) / 2.0
+
+
+def tolerans_tablosu(aktiviteler: tuple[float, ...] = (0.0, 0.5, 1.0, 1.5, 2.0),
+                     p: Params | None = None,
+                     hedef_phe: float = HEDEF_PHE) -> tuple[Params, dict[float, dict[str, float]]]:
+    """Her aktivite için tolerans çarpanını ve tedavisize göre kazancı ver."""
+    p = calibrate(p)
+    taban = tolerans(p, 0.0, hedef_phe)
+    out: dict[float, dict[str, float]] = {}
+    for a in aktiviteler:
+        m = tolerans(p, a, hedef_phe)
+        out[a] = {"carpan": m, "kazanc": m / taban if taban > 0 else float("nan")}
+    return p, out

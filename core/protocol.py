@@ -386,6 +386,32 @@ def build(
             "ekin (DAP derişimi ve hazırlığı için laboratuvar "
             "protokolünüze bakın)."
         )
+    elif not ab and "MRK_THYA_LL" in part_ids:
+        p.warnings.append(
+            "Seçilim antibiyotikle değil thyA tamamlamasıyla yapılıyor. "
+            "Konağın thyA'sı silinmiş olmalı; timin içermeyen besiyerinde "
+            "yalnızca plazmit taşıyan hücre büyür, yani seçilim "
+            "transformasyondan hemen sonra da işler. Protokolde "
+            "antibiyotik adımı bu yüzden yok: plakları timinsiz "
+            "hazırlayın."
+        )
+    elif not ab and ("MRK_CCDA" in part_ids or "MRK_CCDB" in part_ids):
+        # Toksin-antitoksin İDAME eder, SEÇMEZ. Ayrım önemli: hastalık
+        # kayıt defterindeki idame merdiveni bu markerı zaten öneriyor,
+        # burada "marker yok" demek hem yanlış olur hem de uygulamanın
+        # kendi önerisiyle çelişirdi.
+        p.warnings.append(
+            "İdame antibiyotikle değil toksin-antitoksin (ccdAB) "
+            "sistemiyle yapılıyor. **Bu idamedir, seçilim değil.** "
+            "Plazmiti SONRADAN kaybeden hücrede kararsız antitoksin "
+            "yıkılır, toksin kalır ve hücre ölür; ama transformasyonun "
+            "hemen ardından plazmit ALMAMIŞ bir hücreyi öldüren bir şey "
+            "yoktur - o plakta doğru koloniyi ayıramazsınız.\n\n"
+            "Pratikte izlenen yol: klonlama antibiyotik markerlı bir "
+            "sürümle yapılır, doğrulandıktan sonra marker "
+            "toksin-antitoksin idamesiyle değiştirilir. Bu, takvime "
+            "ayrı bir klonlama turu olarak yazılmalıdır."
+        )
     elif not ab:
         p.warnings.append(
             "Yapıda tanınan bir seçilim markerı yok. Marker olmadan "
@@ -393,11 +419,29 @@ def build(
             "protokoldeki transformasyon adımı bu yüzden eksik."
         )
     if purpose == "ifade" and not ind:
-        p.warnings.append(
-            "Promotör tanınmadığı için indüksiyon adımı üretilemedi. "
-            "Katalogdan bir promotör seçerseniz indükleyici ve derişimi "
-            "buraya eklenir."
-        )
+        # Çevresel promotörlerin kimyasal indükleyicisi YOKTUR ve bu
+        # bir eksik değil, tasarımın kendisidir. "Promotör tanınmadı"
+        # demek kullanıcıyı katalogdan başka promotör aramaya iter -
+        # yanlış yöne.
+        cevresel = [x for x in ("PRO_FNRS", "PRO_PL") if x in part_ids]
+        if cevresel:
+            p.warnings.append(
+                "Bu promotörün kimyasal indükleyicisi yok: ÇEVRESEL "
+                "koşulla açılıyor, bu yüzden protokolde indükleme adımı "
+                "da yok. Bu bir eksik değil, tasarımın kendisi - kaset "
+                "tam olarak çalışması gereken yerde açılsın diye böyle "
+                "seçilmiş.\n\n"
+                "Pratik sonucu şudur: **aerobik bir şişede ifade "
+                "göremezsiniz** ve bunu 'çalışmıyor' diye yorumlamak en "
+                "sık yapılan hatadır. Anaerobik kavanoz ya da düşük "
+                "oksijenli koşul kurmanız gerekir."
+            )
+        else:
+            p.warnings.append(
+                "Promotör tanınmadığı için indüksiyon adımı üretilemedi. "
+                "Katalogdan bir promotör seçerseniz indükleyici ve "
+                "derişimi buraya eklenir."
+            )
     return p
 
 
